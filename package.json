@@ -1,0 +1,29 @@
+{
+  "name": "cls-monitor",
+  "version": "1.0.0",
+  "description": "Classroom Live Supervision System with WebRTC screen sharing",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "classroom",
+    "webrtc",
+    "screen-sharing",
+    "supervision"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "mysql2": "^3.6.5",
+    "selfsigned": "^5.5.0",
+    "ws": "^8.14.2"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}

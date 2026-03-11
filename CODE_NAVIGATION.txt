@@ -1,0 +1,338 @@
+CODE NAVIGATION GUIDE (malapit na ako kay lord)
+=====================
+
+This file lists all the major sections and functions in the codebase for easy navigation.
+
+TEACHER DASHBOARD (teacher-dashboard.html)
+==========================================
+
+1. SIDE NAVIGATION
+   - openSidenav() [Line 216, teacher-dashboard.html] - Open the sidebar menu
+   - closeSidenav() [Line 230, teacher-dashboard.html] - Close the sidebar menu
+   - toggleSidenav() [Line 242, teacher-dashboard.html] - Toggle sidebar open/closed state
+   - openSidenav() [Line 216, teacher-dashboard.html] - Open the sidebar menu
+   - closeSidenav() [Line 230, teacher-dashboard.html] - Close the sidebar menu
+   - toggleSidenav() [Line 242, teacher-dashboard.html] - Toggle sidebar open/closed state
+
+3. CONNECTION STATUS
+   - setStatus() [Line 255, teacher-dashboard.html] - Update connection status badge
+
+4. NOTIFICATIONS
+   - showToast() [Line 263, teacher-dashboard.html] - Display notification messages
+
+5. LOGOUT
+   - logout() [Line 269, teacher-dashboard.html] - Clear session and redirect to login
+
+6. TIME FORMATTING
+   - formatTime() [Line 272, teacher-dashboard.html] - Format ISO datetime to readable string
+
+7. DURATION CALCULATION
+   - calculateDuration() [Line 279, teacher-dashboard.html] - Calculate duration between login and logout times
+
+8. ACTIVITY LOGS
+   - showLogs() [Line 292, teacher-dashboard.html] - Open activity logs modal
+   - closeLogs() [Line 327, teacher-dashboard.html] - Close activity logs modal
+   - exportLogsCSV() [Line 341, teacher-dashboard.html] - Export activity logs as CSV file
+   - clearLogs() [Line 347, teacher-dashboard.html] - Clear all student activity logs
+
+9. STUDENT REGISTRATION
+   - openRegisterStudent() [Line 351, teacher-dashboard.html] - Open student registration modal
+   - closeRegisterStudent() [Line 358, teacher-dashboard.html] - Close student registration modal
+   - submitRegisterStudent() [Line 363, teacher-dashboard.html] - Submit new student account
+   - deleteStudentAccount() [Line 405, teacher-dashboard.html] - Delete student account
+
+10. DEVICE MANAGEMENT
+    - (Device-related functionality section)
+
+11. WEBSOCKET SIGNALING
+    - initWS() [Line 446, teacher-dashboard.html] - Initialize WebSocket connection
+    - handleSignal() [Line 474, teacher-dashboard.html] - Handle incoming WebSocket messages
+
+12. DEVICE RENDERING
+    - renderDevices() [Line 491, teacher-dashboard.html] - Render student device cards in grid
+
+13. BROADCAST
+    - sendBroadcast() [Line 509, teacher-dashboard.html] - Open broadcast message modal
+    - closeBroadcast() [Line 515, teacher-dashboard.html] - Close broadcast modal
+    - submitBroadcast() [Line 521, teacher-dashboard.html] - Send broadcast message to all students
+
+14. DIRECT MESSAGING
+    - promptDirectMessage() [Line 538, teacher-dashboard.html] - Send direct message to specific student
+    - showControlPanel() [Line 547, teacher-dashboard.html] - Open control panel for a device
+
+15. WEBCAM SHARING
+    - requestMedia() [Line 555, teacher-dashboard.html] - Request screen/webcam share from student
+    - handleAnswer() [Line 585, teacher-dashboard.html] - Handle WebRTC answer from student
+    - addIce() [Line 596, teacher-dashboard.html] - Add ICE candidate for WebRTC connection
+    - closeViewer() [Line 607, teacher-dashboard.html] - Close remote video viewer
+    - cleanupViewer() [Line 610, teacher-dashboard.html] - Clean up video connection resources
+
+16. ACCOUNT MANAGEMENT
+    - showAccounts() [Line 640, teacher-dashboard.html] - Open accounts list modal
+    - closeAccounts() [Line 647, teacher-dashboard.html] - Close accounts modal
+    - exportAccountsCSV() [Line 652, teacher-dashboard.html] - Export user accounts as CSV file
+    - loadAccountList() [Line 659, teacher-dashboard.html] - Load and display registered accounts
+
+
+STUDENT PAGE (student.html)
+============================
+
+1. NOTIFICATIONS
+   - showToast() [Line 156, student.html] - Display notification toast messages
+   - showToast() [Line 156, student.html] - Display notification toast messages
+
+3. WEBSOCKET SIGNALING
+   - initWS() [Line 162, student.html] - Initialize WebSocket connection
+   - handleSignal() [Line 175, student.html] - Handle incoming WebSocket messages (async)
+
+4. LOGOUT & LAPTOP MANAGEMENT
+   - logout() [Line 404, student.html] - Clear session and redirect to login
+   - submitLaptopNumber() [Line 416, student.html] - Submit laptop claim (async)
+
+
+USER AGREEMENT PAGE (agreement.html)
+====================================
+
+Purpose: Landing page that displays terms and conditions
+Features:
+   - User must agree to terms before accessing the system
+   - If user disagrees, access is denied and page closes
+   - Agreement status stored in localStorage with 'userAgreed' flag
+   - All protected pages (login, dashboard, student, teacher-view) check for agreement
+   - Prevents access unless 'userAgreed' = 'true' in localStorage
+
+Functions:
+   - agreeAgreement() - User agrees, stores flag, redirects to login
+   - disagreeAgreement() - User disagrees, denies access, closes window
+   - checkAgreement() - Checks if user has agreed (used by other pages)
+
+
+TEACHER VIEW PAGE (teacher-view.html)
+=====================================
+
+1. CONNECTION STATUS
+   - setStatus() [Line 109, teacher-view.html] - Update connection status badge
+   - setStatus() [Line 109, teacher-view.html] - Update connection status badge
+
+3. NOTIFICATIONS
+   - showToast() [Line 116, teacher-view.html] - Display notification toast messages
+
+4. WEBSOCKET SIGNALING
+   - initWS() [Line 134, teacher-view.html] - Initialize WebSocket connection
+   - handleSignal() [Line 149, teacher-view.html] - Handle incoming WebSocket messages
+   - requestMedia() [Line 208, teacher-view.html] - Request screen/webcam share (async)
+
+
+LOGIN PAGE (login.html)
+=======================
+
+1. THEME TOGGLE
+   - toggleTheme() [Line 63, login.html] - Toggle between light and dark mode
+   - initTheme() [Line 72, login.html] - Initialize theme on page load
+
+
+OTHER FILES
+===========
+
+styles.css - Styles ko sa html 
+server.js - Node.js/Express server with API endpoints
+package.json - Project dependencies
+CODE_NAVIGATION.txt - Ez navigation incase of errors 
+
+
+TECHNOLOGY STACK
+================
+
+FRONTEND TECHNOLOGIES
+─────────────────────
+1. HTML5
+   - Semantic markup for web pages
+   - Used in: teacher-dashboard.html, student.html, teacher-view.html, login.html
+
+2. CSS3 (styles.css)
+   - Responsive design with media queries
+   - CSS variables for theming (light/dark mode)
+   - Flexbox and Grid layouts
+   - Animations and transitions
+
+3. JavaScript (Vanilla - No Frameworks)
+   - DOM manipulation and event handling
+   - WebSocket client for real-time communication
+   - WebRTC API for screen/webcam sharing
+   - Async/await for API calls
+   - LocalStorage for session management
+
+4. WebRTC (Web Real-Time Communication)
+   - RTCPeerConnection for peer-to-peer connections
+   - Screen capture and webcam streaming
+   - ICE candidates for NAT traversal
+   - Used in: screen sharing and webcam feed features
+
+5. WebSocket (Real-time Communication)
+   - Persistent connection between client and server
+   - Bidirectional messaging
+   - Used for: device lists, direct messages, broadcasts, media requests
+
+
+BACKEND TECHNOLOGIES
+────────────────────
+1. Node.js
+   - JavaScript runtime for server-side execution
+   - Version: Latest (check package.json)
+
+2. Express.js
+   - Web framework for Node.js
+   - Middleware for CORS, JSON parsing, static files
+   - Routing for API endpoints
+   - Used for: REST API endpoints
+
+3. WebSocket Server
+   - ws library (Node.js WebSocket implementation)
+   - Handles real-time connections from multiple clients
+   - Message broadcasting and routing
+   - Signaling for WebRTC connections
+
+4. MySQL
+   - Relational database
+   - Tables: users, sessions, device_assignments
+   - Used for: user accounts, session logs, device mappings
+
+5. mysql2/promise
+   - Async MySQL driver for Node.js
+   - Connection pooling
+   - Promise-based queries
+
+6. bcryptjs
+   - Password hashing for security
+   - Salt rounds for increased security
+   - Used in: user registration and authentication
+
+7. dotenv
+   - Environment variable management
+   - Configuration: DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, PORT
+
+
+SECURITY FEATURES
+─────────────────
+1. HTTPS
+   - SSL/TLS encryption
+   - cert.pem and key.pem for secure connections
+
+2. Password Hashing
+   - bcryptjs with salt rounds
+   - Passwords not stored in plain text
+
+3. Session Management
+   - Session tokens stored in localStorage
+   - Token validation on protected routes
+   - Auto-logout on invalid sessions
+
+4. CORS (Cross-Origin Resource Sharing)
+   - Configured for media API access
+   - Permissions-Policy headers
+
+
+DATABASE SCHEMA
+───────────────
+USERS TABLE
+  - id (INT, AUTO_INCREMENT, PRIMARY KEY)
+  - username (VARCHAR, UNIQUE)
+  - password (VARCHAR, hashed)
+  - role (ENUM: 'teacher', 'student')
+  - created_at (TIMESTAMP)
+
+SESSIONS TABLE
+  - id (INT, AUTO_INCREMENT, PRIMARY KEY)
+  - user_id (INT, FOREIGN KEY)
+  - session_id (VARCHAR, UNIQUE)
+  - login_time (TIMESTAMP)
+  - logout_time (TIMESTAMP, nullable)
+  - device_id (VARCHAR, nullable)
+  - device_brand (VARCHAR, nullable)
+
+DEVICE_ASSIGNMENTS TABLE
+  - id (INT, AUTO_INCREMENT, PRIMARY KEY)
+  - hostname (VARCHAR, UNIQUE)
+  - assigned_name (VARCHAR)
+  - created_at (TIMESTAMP)
+  - updated_at (TIMESTAMP)
+
+
+DEVELOPMENT DEPENDENCIES
+─────────────────────────
+See package.json for:
+- Express.js
+- ws (WebSocket)
+- mysql2
+- bcryptjs
+- dotenv
+
+
+API ENDPOINTS (server.js)
+=========================
+
+GET /api/users - Get all registered accounts with latest session info
+GET /api/logs - Get student activity logs (login/logout history)
+GET /api/export-logs - Export activity logs as CSV file (1000 recent logs)
+GET /api/export-users - Export user accounts as CSV file with session info
+POST /api/clear-logs - Clear all student activity logs
+POST /api/register - Register new student account
+DELETE /api/user - Delete student account
+POST /api/login - Authenticate user
+POST /api/logout - Log out user
+POST /api/claim-laptop - Student claims a laptop
+
+
+USER AGREEMENT PAGE (agreement.html)
+====================================
+
+Purpose: Landing page that enforces user agreement before system access
+Location: Shown first when user visits the website
+
+Key Functions:
+- agreeAgreement() - User accepts terms, sets localStorage flag, redirects to login
+- disagreeAgreement() - User denies access, clears localStorage, window closes
+- checkAgreement() - Verifies 'userAgreed' flag in localStorage
+
+Features:
+- 9 sections covering: acceptable use, responsibilities, privacy, monitoring, liability, termination, changes, acknowledgment
+- Checkbox requirement - must be checked before agree button is enabled
+- Gradient background with purple theme
+- Sets localStorage flag 'userAgreed' = 'true' on agreement
+- Stores agreementDate timestamp for audit purposes
+- All protected pages redirect to agreement.html if flag is missing
+
+
+SYSTEM ENTRY FLOW
+=================
+
+1. User visits website → agreement.html loads
+2. User must review and agree to Terms of Service
+3. If AGREE:
+   - localStorage['userAgreed'] = 'true'
+   - localStorage['agreementDate'] = ISO timestamp
+   - Redirect to login.html
+4. If DISAGREE:
+   - localStorage['userAgreed'] cleared
+   - Window closes (or denial page shown)
+5. Login checks agreement flag - redirects to agreement if missing
+6. All protected pages (dashboard, student, teacher-view) verify agreement before role check
+7. Logout only clears role/token, not agreement flag (user won't need to re-agree)
+
+
+AUTH GUARD PATTERN (ALL PROTECTED PAGES)
+========================================
+
+// Check 1: Verify user has agreed to terms
+const hasAgreed = localStorage.getItem('userAgreed')
+if(hasAgreed !== 'true'){
+  window.location.href = 'agreement.html'
+  return
+}
+
+// Check 2: Verify user has appropriate role
+const role = (localStorage.getItem('role')||'').toLowerCase()
+if(!role || (role !== 'teacher' && role !== 'student')){
+  window.location.href = 'login.html'
+}
+

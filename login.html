@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Melchora Aquino - ICT Innovation | CLS MONITOR — Login</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Auth guard: Check if user agreed to terms pag hindi edi wag -->
+    <script>
+      (function(){
+        const hasAgreed = localStorage.getItem('userAgreed')
+        if(hasAgreed !== 'true'){
+          window.location.href = 'agreement.html'
+        }
+      })()
+    </script>
+    <style>
+      body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;position:relative}
+      .login-container{text-align:center;max-width:600px;padding:40px;width:100%;background:var(--card);border-radius:4px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,0.08);overflow:hidden}
+      .login-header{margin-bottom:30px}
+      .logo-icon{width:160px;height:160px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;object-fit:contain}
+      .login-header h1{margin:0 0 8px;font-size:28px;font-weight:700;color:var(--text-primary)}
+      .login-header p{margin:0;color:var(--text-secondary);font-size:14px}
+      .form-group{margin:16px 0;text-align:left}
+      .form-group label{display:block;margin:0 0 6px;font-size:13px;color:var(--text-primary);font-weight:600}
+      .form-group input,.form-group select{width:100%;padding:10px 12px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:14px;outline:none}
+      .form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,41,55,0.1)}
+      body.dark-mode .form-group input:focus,body.dark-mode .form-group select:focus{box-shadow:0 0 0 3px rgba(96,165,250,0.1)}
+      .form-group select{cursor:pointer}
+      .btn-login{width:100%;padding:11px;margin-top:20px;border-radius:4px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer;font-size:15px;transition:all 0.2s}
+      .btn-login:hover{opacity:0.9;box-shadow:0 2px 8px rgba(0,0,0,0.15)}
+      .error{margin-top:12px;font-size:13px;color:#dc2626;display:none;font-weight:500}
+      .success{margin-top:12px;font-size:13px;color:#059669;display:none;font-weight:500}
+      .demo-info{margin-top:20px;padding:12px 14px;background:var(--bg-alt);border-radius:4px;border:1px solid var(--border);font-size:12px;color:var(--text-secondary);line-height:1.6}
+    </style>
+  </head>
+  <body>
+    <div class="login-container">
+      <img src="assets/school-logo.png" alt="School Logo" class="logo-icon">
+      <div class="login-header">
+        <h1>Computer Lab Supervision</h1>
+        <p>MAHS Computer Lab Supervision System</p>
+        <div class="small" style="margin-top:8px;color:var(--text-secondary);font-size:13px">Login Portal</div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" type="text" placeholder="Enter username" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn-login">Login</button>
+      </form>
+      <div class="error" id="errorMsg"></div>
+      <div class="success" id="successMsg"></div>
+      <div class="demo-info">
+        <strong>Need Help?</strong><br>
+        Teachers can create student accounts from the dashboard after logging in.
+      </div>
+    </div>
+
+    <!-- Inline utilities + auth + toast -->
+    <script>
+      const API = {
+        async request(method,path,body=null){
+          const options={method,headers:{'Content-Type':'application/json'}}
+          if(body)options.body=JSON.stringify(body)
+          const res=await fetch(path,options)
+          if(!res.ok){const errData=await res.json().catch(()=>({}));throw new Error(errData.error||`HTTP ${res.status}`)}
+          return res.json()
+        },
+        get(path){return this.request('GET',path)},
+        post(path,body){return this.request('POST',path,body)},
+        put(path,body){return this.request('PUT',path,body)},
+        delete(path){return this.request('DELETE',path)}
+      }
+
+      const Auth = {
+        checkAgreement(){
+          if(localStorage.getItem('userAgreed')!=='true'){window.location.href='agreement.html';return false}
+          return true
+        },
+        checkRole(role){const r=(localStorage.getItem('role')||'').toLowerCase();if(r!==role){this.logout();return false}return true},
+        logout(){localStorage.clear();window.location.href='login.html'}
+      }
+
+      const Toast={
+        show(message,type='info'){console.log('[Toast]',type,message)},
+        success(msg){this.show(msg,'success')},
+        error(msg){this.show(msg,'error')},
+        info(msg){this.show(msg,'info')},
+        warning(msg){this.show(msg,'warning')}
+      }
+
+      async function fetchDeviceFromDatabase(deviceId){
+        if(!deviceId) return null
+        try{return await API.get(`/api/device/${deviceId}`)}
+        catch(e){Toast.error('Failed to fetch device from database');return null}
+      }
+    </script>
+
+    <script>
+      const LoginPage={
+        async getDeviceInfo(){
+          const ua=navigator.userAgent.toLowerCase();
+          const brands={acer:'Acer',asus:'Asus',dell:'Dell',hp:'HP',lenovo:'Lenovo',apple:'Apple'};
+          let deviceBrand=null
+          for(const k in brands){if(ua.includes(k)){deviceBrand=brands[k];break}}
+          const deviceId=screen?`${screen.width}x${screen.height}`:null
+          return {deviceId,deviceBrand}
+        },
+        async login(e){
+          e.preventDefault()
+          const username=document.getElementById('loginUsername')?.value?.trim()
+          const password=document.getElementById('loginPassword')?.value?.trim()
+          if(!username||!password){this.showErr('All fields required');return}
+          const {deviceId,deviceBrand}=await this.getDeviceInfo()
+          try{
+            const data=await API.post('/api/login',{username,password,deviceId,deviceBrand})
+            localStorage.setItem('role',data.role)
+            localStorage.setItem('username',data.username)
+            localStorage.setItem('sessionId',data.sessionId)
+            localStorage.setItem('loginTime',new Date().toISOString())
+            this.showSuccess(`Welcome, ${data.username}!`)
+            setTimeout(()=>{window.location.href=data.role==='teacher'?'teacher-dashboard.html':'student.html'},500)
+          }catch(err){this.showErr(err.message)}
+        },
+        showErr(msg){const e=document.getElementById('errorMsg');if(e){e.textContent=msg;e.style.display='block'};const s=document.getElementById('successMsg');if(s)s.style.display='none'},
+        showSuccess(msg){const e=document.getElementById('successMsg');if(e){e.textContent=msg;e.style.display='block'}}
+      }
+      document.getElementById('loginForm')?.addEventListener('submit',(e)=>LoginPage.login(e))
+    </script>
+  </body>
+</html>

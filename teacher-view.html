@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Melchora Aquino - ICT Innovation | CLS MONITOR — Teacher View</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  
+  <script>
+    (function(){
+      const hasAgreed = localStorage.getItem('userAgreed')
+      if(hasAgreed !== 'true'){
+        window.location.href = 'agreement.html'
+        return
+      }
+      const role = (localStorage.getItem('role')||'').toLowerCase()
+      if(!role || role !== 'teacher'){
+        window.location.href = 'login.html'
+      }
+    })()
+  </script>
+  <header>
+      <div style="display:flex;align-items:center;gap:12px">
+      <img src="assets/school-logo.png" alt="School Logo" class="logo">
+      <div>
+        <h2 id="title" style="margin:0;color:var(--text-primary);font-size:18px">Computer Lab Supervision</h2>
+      </div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      <span id="statusBadge" class="status-badge disconnected">Disconnected</span>
+      <div style="display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 10px;min-width:280px">
+        <input id="messageInput" type="text" placeholder="Send message..." style="flex:1;border:none;background:transparent;color:var(--text-primary);font-size:13px;outline:none" onkeypress="if(event.key==='Enter') sendDirectMessage()">
+        <button onclick="sendDirectMessage()" style="padding:6px 12px;background:var(--accent);color:white;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600">Send</button>
+      </div>
+      <button class="ghost" id="btnMinimize">Minimize</button>
+      <button class="ghost" id="btnMaximize">Maximize</button>
+      <button class="btn" onclick="window.close()">Close</button>
+    </div>
+  </header>
+
+  <main style="padding:24px;max-width:1200px;margin:24px auto;background:var(--bg)">
+    <section style="display:flex;gap:16px">
+      <div style="flex:1">
+        <!-- Screen Share Area -->
+        <div id="videoWrap" style="position:relative;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px;min-height:400px;display:flex;align-items:center;justify-content:center;margin-bottom:16px">
+            <div id="placeholder" style="color:var(--text-secondary);text-align:center;font-size:14px">Waiting for student to share their screen...</div>
+            <video id="remoteVideo" autoplay playsinline muted style="width:100%;height:100%;background:var(--bg-alt);border-radius:4px;object-fit:contain;display:none"></video>
+            <button id="btnFullscreen" style="position:absolute;top:12px;right:12px;padding:8px 12px;border-radius:4px;background:var(--accent);color:white;border:none;cursor:pointer;font-size:12px;display:none">Fullscreen</button>
+          </div>
+        
+        <!-- Control Panel -->
+        <div style="background:var(--card);border:1px solid var(--border);padding:16px;border-radius:4px">
+          <div style="margin-bottom:12px;font-weight:700;color:var(--text-primary)">Controls</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn" id="btnScreen">Request Screen</button>
+            <button class="btn" id="btnWebcam">Request Webcam</button>
+            <button class="ghost" id="btnCloseStream">Stop</button>
+          </div>
+        </div>
+      </div>
+      <aside style="width:260px">
+        <!-- Webcam Box -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px;width:100%;height:200px;display:flex;align-items:center;justify-content:center">
+          <div id="webcamPlaceholder" style="color:var(--text-secondary);text-align:center;background:var(--bg-alt);border-radius:4px;padding:8px;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:13px">Waiting for webcam...</div>
+          <video id="webcamVideo" autoplay playsinline muted style="width:100%;height:100%;border-radius:4px;object-fit:cover;display:none"></video>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+<script>
+  // parse query
+  const params = new URLSearchParams(window.location.search)
+  const TARGET_ID = params.get('target')
+  const TARGET_NAME = params.get('name') || TARGET_ID
+
+  // Use current server host for signaling (secure WebSocket)
+  const SIGNALING = `wss://${window.location.host}`
+  const RTC_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'turn:freeturn.net:3478', username: 'free', credential: 'free' },
+      { urls: 'turns:freeturn.net:5349', username: 'free', credential: 'free' }
+    ],
+    iceCandidatePoolSize: 10
+  }
+
+  let ws = null, clientId = null
+  const pcs = {} // keyed by mode: 'screen' | 'webcam'
+  const pendingCandidates = {} // buffer ICE candidates until remote description is set
+
+  function setStatus(connected, text){
+    const b = document.getElementById('statusBadge')
+    if(!b) return
+    if(connected){ b.classList.remove('disconnected'); b.classList.add('connected'); b.textContent = text||'Connected' }
+    else { b.classList.remove('connected'); b.classList.add('disconnected'); b.textContent = text||'Disconnected' }
+  }
+
+  function showToast(msg,isErr=false,timeout=2500){ const t=document.createElement('div'); t.className='toast'+(isErr? ' error':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),350)},timeout)}
+
+  // Cleanup UI and peer connection for a given mode ('screen'|'webcam')
+  function cleanupMode(mode){
+    try{
+      const pc = pcs[mode]
+      if(pc){ try{ pc.close() }catch(e){}; delete pcs[mode] }
+      if(pendingCandidates[mode]) delete pendingCandidates[mode]
+      const isWebcam = mode === 'webcam'
+      const v = document.getElementById(isWebcam ? 'webcamVideo' : 'remoteVideo')
+      const p = document.getElementById(isWebcam ? 'webcamPlaceholder' : 'placeholder')
+      const btn = document.getElementById('btnFullscreen')
+      if(v){ try{ v.srcObject = null }catch(e){}; v.style.display = 'none' }
+      if(p) p.style.display = ''
+      if(!isWebcam && btn) btn.style.display = 'none'
+    }catch(e){}
+  }
+
+  function initWS(){
+    ws = new WebSocket(SIGNALING)
+    setStatus(false,'Connecting...')
+    ws.onopen = ()=>{
+      setStatus(true,'Connected')
+      const name = localStorage.getItem('username') || 'Teacher'
+      ws.send(JSON.stringify({ type: 'register-teacher', payload: { username: name } }))
+    }
+    ws.onmessage = e=>{
+      try{ const msg = JSON.parse(e.data); handleSignal(msg) }catch(err){console.error(err)}
+    }
+    ws.onerror = e=>{ console.error('ws err', e); showToast('WebSocket error', true) }
+    ws.onclose = ()=>{ setStatus(false,'Disconnected'); showToast('Disconnected', true); setTimeout(initWS, 1500) }
+  }
+
+  function handleSignal(msg){
+    if(msg.type === 'registered'){ clientId = msg.clientId; const ti = document.getElementById('targetInfo'); if(ti) ti.textContent = `Target: ${TARGET_NAME}` }
+    else if(msg.type === 'answer'){
+      const payload = msg.payload || {}
+      const mode = payload.meta?.mode
+      const pc = pcs[mode]
+      if(!mode) { console.warn('Answer received but no mode in meta:', msg); return }
+      if(!pc) { console.warn('Answer received but no PC for mode:', mode); return }
+      pc.setRemoteDescription(new RTCSessionDescription(payload.answer)).then(async ()=>{
+        const buffered = pendingCandidates[mode] || []
+        delete pendingCandidates[mode]
+        const toRtc = c => typeof c === 'string' ? { candidate: c } : (c && c.candidate ? c : { candidate: c })
+        for(const cand of buffered){
+          try{ await pc.addIceCandidate(new RTCIceCandidate(toRtc(cand))) }catch(e){}
+        }
+      }).catch(e=>{ console.error('Error setting remote description:', e); showToast('Connection error: '+e.message, true) })
+    }
+    else if(msg.type === 'ice-candidate'){
+      const payload = msg.payload
+      const cand = payload && (payload.candidate || payload)
+      const mode = payload && payload.meta && payload.meta.mode
+      if(!cand) return
+      const addCand = (pc, c) => {
+        try {
+          const obj = typeof c === 'string' ? { candidate: c } : (c.candidate ? c : { candidate: c })
+          pc.addIceCandidate(new RTCIceCandidate(obj)).catch(()=>{})
+        } catch(e) {}
+      }
+      if(mode && pcs[mode]){
+        const pc = pcs[mode]
+        if(pc.remoteDescription){
+          addCand(pc, cand)
+        } else {
+          if(!pendingCandidates[mode]) pendingCandidates[mode] = []
+          pendingCandidates[mode].push(cand)
+        }
+        return 
+      }
+      Object.values(pcs).forEach(p=>{ 
+        if(p.remoteDescription) addCand(p, cand) 
+      })
+    }
+    else if(msg.type === 'answer-reject'){
+      // Student denied the request - clear any active streams for this target
+      const from = msg.fromId
+      if(from && from === TARGET_ID){
+        showToast('Student denied your request', true)
+        cleanupMode('screen')
+        cleanupMode('webcam')
+      }
+    }
+    else if(msg.type === 'direct-message'){
+      const payload = msg.payload || {}
+      const text = payload.text || ''
+      showToast(text, false, 5000)
+    }
+    else if(msg.type === 'device-list'){ /* optional */ }
+  }
+
+  async function requestMedia(mode){
+    if(!ws || ws.readyState!==1) return showToast('Signaling not ready',true)
+    if(!TARGET_ID) return showToast('No target specified', true)
+    if(pcs[mode]){ try{ pcs[mode].close() }catch(e){}; delete pcs[mode]; delete pendingCandidates[mode] }
+
+    const pc = new RTCPeerConnection(RTC_CONFIG)
+    pcs[mode] = pc
+
+    // Clean up UI when the connection state changes (student closed or disconnected)
+    pc.onconnectionstatechange = () => {
+      try{
+        const state = pc.connectionState || pc.iceConnectionState
+        if(state === 'closed' || state === 'disconnected' || state === 'failed'){
+          cleanupMode(mode)
+        }
+      }catch(e){}
+    }
+    pc.oniceconnectionstatechange = () => {
+      try{
+        const ice = pc.iceConnectionState
+        if(ice === 'closed' || ice === 'disconnected' || ice === 'failed') cleanupMode(mode)
+      }catch(e){}
+    }
+
+    pc.ontrack = ev => {
+      const isWebcam = mode === 'webcam'
+      const v = document.getElementById(isWebcam ? 'webcamVideo' : 'remoteVideo')
+      const p = document.getElementById(isWebcam ? 'webcamPlaceholder' : 'placeholder')
+      const btn = document.getElementById('btnFullscreen')
+      let stream = (ev.streams && ev.streams[0])
+      if(!stream){ stream = new MediaStream(); if(ev.track) stream.addTrack(ev.track) }
+      if(p) p.style.display = 'none'
+      v.srcObject = stream
+      v.style.display = ''
+      v.muted = true
+      const attemptPlay = () => { v.play().catch(()=>{}) }
+      attemptPlay()
+      v.onloadedmetadata = attemptPlay
+      v.onloadeddata = attemptPlay
+      setTimeout(attemptPlay, 300)
+      if(!isWebcam && btn) btn.style.display = ''
+      stream.getTracks().forEach(t => { 
+        t.onended = () => {
+          try{ v.srcObject = null }catch(e){}
+          v.style.display = 'none'
+          if(p) p.style.display = ''
+          if(!isWebcam && btn) btn.style.display = 'none'
+          // ensure underlying peer connection cleaned up
+          cleanupMode(mode)
+        } 
+      })
+    }
+
+    pc.onicecandidate = ev => { 
+      if(ev.candidate) {
+        const cand = ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate
+        ws.send(JSON.stringify({ type:'ice-candidate', targetId: TARGET_ID, payload: { candidate: cand, meta: { mode } } }))
+      }
+    }
+
+    try{
+      try{ pc.addTransceiver('video', { direction: 'recvonly' }) }catch(e){}
+      const offer = await pc.createOffer()
+      await pc.setLocalDescription(offer)
+      ws.send(JSON.stringify({ type: 'offer', targetId: TARGET_ID, payload: { desc: offer, meta: { mode } } }))
+      showToast('Offer sent')
+    }catch(err){ console.error(err); showToast(err.message, true) }
+  }
+
+  // Minimize: collapse video and hide controls; Maximize: toggle fullscreen
+  function toggleMinimize(){
+    document.body.classList.toggle('minimized')
+    const btn = document.getElementById('btnMinimize')
+    if(btn) btn.textContent = document.body.classList.contains('minimized') ? 'Restore' : 'Minimize'
+  }
+
+  function toggleMaximize(){
+    const btn = document.getElementById('btnMaximize')
+    if(!document.fullscreenElement){
+      document.documentElement.requestFullscreen().catch(()=>{})
+      if(btn) btn.textContent = 'Exit Full'
+    } else {
+      document.exitFullscreen().catch(()=>{})
+      if(btn) btn.textContent = 'Maximize'
+    }
+  }
+
+  function sendDirectMessage(){
+    const input = document.getElementById('messageInput')
+    if(!input) return
+    const text = input.value.trim()
+    if(!text) return
+    if(!ws || ws.readyState!==1) { showToast('Not connected', true); return }
+    ws.send(JSON.stringify({ type: 'direct-message', targetId: TARGET_ID, text: text }))
+    showToast('Message sent: ' + text)
+    input.value = ''
+  }
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    if(TARGET_NAME){ const t = document.getElementById('title'); if(t) t.textContent = `Student Activity Monitor - ${TARGET_NAME}` }
+    const bs = document.getElementById('btnScreen'); if(bs) bs.addEventListener('click', ()=>requestMedia('screen'))
+    const bw = document.getElementById('btnWebcam'); if(bw) bw.addEventListener('click', ()=>requestMedia('webcam'))
+    const bmin = document.getElementById('btnMinimize'); if(bmin) bmin.addEventListener('click', toggleMinimize)
+    const bmax = document.getElementById('btnMaximize'); if(bmax) bmax.addEventListener('click', toggleMaximize)
+    const bfs = document.getElementById('btnFullscreen'); if(bfs) bfs.addEventListener('click', toggleFullscreen)
+    const bcs = document.getElementById('btnCloseStream'); if(bcs) bcs.addEventListener('click', ()=>{
+      Object.keys(pcs).forEach(k=>{
+        try{ pcs[k].getSenders().forEach(s=>{ try{ s.track && s.track.stop() }catch(e){} }) }catch(e){}
+        try{ pcs[k].close() }catch(e){}
+        delete pcs[k]
+      })
+      const rv = document.getElementById('remoteVideo'); if(rv) { rv.srcObject=null; rv.style.display='none' }
+      const wb = document.getElementById('webcamVideo'); if(wb) { wb.srcObject=null; wb.style.display='none' }
+      const p = document.getElementById('placeholder'); if(p) p.style.display=''
+      const wp = document.getElementById('webcamPlaceholder'); if(wp) wp.style.display=''
+    })
+    initWS()
+  })
+
+  function toggleFullscreen(){
+    const wrap = document.getElementById('videoWrap')
+    const btn = document.getElementById('btnFullscreen')
+    if(!wrap) return
+    if(!document.fullscreenElement){
+      wrap.requestFullscreen().catch(err => console.error(err))
+      if(btn) btn.textContent = 'Exit Fullscreen'
+    } else {
+      document.exitFullscreen().catch(()=>{})
+      if(btn) btn.textContent = 'Fullscreen'
+    }
+  }
+
+</script>
+</body>
+</html>
+

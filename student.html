@@ -1,0 +1,449 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Melchora Aquino - ICT Innovation | CLS MONITOR — Student</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+  <!-- Auth guard: Check agreement and role -->
+  <script>
+    (function(){
+      const hasAgreed = localStorage.getItem('userAgreed')
+      if(hasAgreed !== 'true'){
+        window.location.href = 'agreement.html'
+        return
+      }
+      const role = (localStorage.getItem('role')||'').toLowerCase()
+      if(!role || role !== 'student'){
+        window.location.href = 'login.html'
+      }
+    })()
+  </script>
+    <header>
+      <div class="brand">
+        <img src="assets/school-logo.png" alt="School Logo" class="logo">
+          <div>
+            <h1 style="color:var(--text-primary);margin:0">Student Dashboard</h1>
+            <div class="small">Student Dashboard — MAHS Computer Lab Supervision System</div>
+          </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span id="stuStatus" class="status-badge disconnected">Disconnected</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn" onclick="logout()" style="background:#dc2626">Logout</button>
+      </div>
+    </header>
+
+    <!-- Laptop Number Modal -->
+    <div id="laptopNumberModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:9999">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:32px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+        <h2 style="margin:0 0 8px;color:var(--text-primary);font-size:22px;font-weight:700">Enter Laptop Number</h2>
+        <p style="margin:0 0 20px;color:var(--text-secondary);font-size:14px">Enter your assigned laptop number and select the brand to proceed.</p>
+        <form id="laptopNumberForm" onsubmit="submitLaptopNumber(event)" style="display:flex;flex-direction:column;gap:16px">
+          <div>
+            <input id="laptopNumberInput" type="number" placeholder="Enter laptop number" required min="1" style="width:100%;padding:12px;border-radius:6px;border:2px solid var(--border);background:var(--bg);color:var(--text-primary);font-size:16px;outline:none" onfocus="this.style.borderColor='var(--accent)'">
+          </div>
+          <div>
+            <label for="laptopBrandSelect" style="display:block;margin:6px 0 6px;color:var(--text-secondary);font-size:13px">Brand</label>
+            <select id="laptopBrandSelect" required style="width:100%;padding:12px;border-radius:6px;border:2px solid var(--border);background:var(--bg);color:var(--text-primary);font-size:16px;outline:none" onfocus="this.style.borderColor='var(--accent)'"><option value="">Select brand</option><option value="Asus">Asus</option><option value="Acer">Acer</option></select>
+          </div>
+          <div id="laptopErrorMsg" style="display:none;color:#dc2626;font-size:14px;font-weight:500"></div>
+          <div style="display:flex;gap:10px">
+            <button type="submit" class="btn" style="flex:1;background:var(--accent);color:white" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">Proceed</button>
+            <button type="button" class="btn" style="flex:1;background:#dc2626;color:white" onclick="logout()">Logout</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <main>
+      <section style="max-width:1000px;margin:24px auto;padding:12px">
+        <div style="display:flex;gap:16px">
+          <!-- Left: Screen Preview -->
+          <div style="flex:1">
+            <h2 style="color:var(--text-primary);font-weight:700">Your Screen</h2>
+            <p style="color:var(--text-secondary);font-size:14px">Your screen can be viewed by your instructor when requested.</p>
+            <div style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px;height:360px;display:flex;align-items:center;justify-content:center;margin-bottom:12px">
+              <div id="screenPlaceholder" style="color:var(--text-secondary);text-align:center;background:var(--bg-alt);border-radius:4px;padding:8px;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:14px">
+                <div>Waiting for screen share...</div>
+              </div>
+              <video id="localPreview" autoplay playsinline style="width:100%;height:100%;background:var(--bg-alt);border-radius:4px;object-fit:contain;display:none"></video>
+            </div>
+
+            <div id="requestModal" style="padding:16px;border-radius:4px;border:1px solid #fcd34d;background:#fef3c7;display:none">
+              <h3 style="margin:0 0 12px;color:#92400e">Instructor Request</h3>
+              <p style="margin:0 0 12px;color:#78350f;font-size:14px">Your instructor is requesting to view your screen.</p>
+              <div style="display:flex;gap:8px">
+                <button class="btn secondary" onclick="denyScreenShare()">Deny</button>
+                <button class="btn" style="background:#059669" onclick="approveScreenShare()">Approve & Share</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Webcam Preview -->
+          <aside style="width:220px">
+            <h3 style="margin:0 0 12px;color:var(--text-primary);font-weight:700">Your Webcam</h3>
+            <div style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px;width:100%;height:220px;display:flex;align-items:center;justify-content:center;margin-bottom:12px">
+              <div id="webcamPlaceholder" style="color:var(--text-secondary);text-align:center;background:var(--bg-alt);border-radius:4px;padding:8px;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px">
+                <div>Waiting for webcam...</div>
+              </div>
+              <video id="webcamPreview" autoplay playsinline style="width:100%;height:100%;border-radius:4px;object-fit:cover;display:none"></video>
+            </div>
+            <!-- Messages from Teacher -->
+            <div style="background:var(--card);border:1px solid var(--border);border-radius:4px;padding:12px;width:100%;min-height:100px;max-height:150px;overflow-y:auto">
+              <div style="color:var(--text-primary);font-weight:700;margin-bottom:8px;font-size:12px">Messages</div>
+              <div id="instructorMessages" style="color:var(--text-secondary);font-size:11px;line-height:1.6">
+                <div style="color:var(--text-secondary);font-style:italic">No messages</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+      <!-- Incoming messages area -->
+      <div id="messageBox" style="position:fixed;right:18px;bottom:18px;max-width:320px;z-index:400"></div>
+
+    <script>
+      // Use current server host for signaling (secure WebSocket)
+      const SIGNALING = `wss://${window.location.host}`
+      const RTC_CONFIG = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'turn:freeturn.net:3478', username: 'free', credential: 'free' },
+          { urls: 'turns:freeturn.net:5349', username: 'free', credential: 'free' }
+        ],
+        iceCandidatePoolSize: 10
+      }
+      let ws = null, clientId = null, pc = null, reconnectAttempts = 0
+      const MAX_BACKOFF = 16000
+      const pcs = new Map()
+      // buffer ICE candidates that arrive before a PeerConnection is created
+      const pendingCandidates = new Map()
+      let pendingOffer = null
+
+      function setStuStatus(connected, text){
+        const el = document.getElementById('stuStatus')
+        if(!el) return
+        if(connected){ el.classList.remove('disconnected'); el.classList.add('connected'); el.textContent = text||'Connected' }
+        else { el.classList.remove('connected'); el.classList.add('disconnected'); el.textContent = text||'Disconnected' }
+      }
+
+      function showToast(msg, isError=false, timeout=3000){
+        const t = document.createElement('div'); t.className = 'toast' + (isError?' error':''); t.textContent = msg; document.body.appendChild(t)
+        setTimeout(()=>{ t.style.opacity = '0'; setTimeout(()=>t.remove(),350) }, timeout)
+      }
+
+      function initWS(){
+        ws = new WebSocket(SIGNALING)
+        setStuStatus(false, 'Connecting...')
+        ws.onopen = ()=>{
+          reconnectAttempts=0; setStuStatus(true,'Connected'); showToast('Signaling connected')
+          const name = localStorage.getItem('username') || ('student-'+Math.floor(Math.random()*9000+1000))
+          const sessionId = localStorage.getItem('sessionId') || null
+          // send payload object (server expects msg.payload.username and sessionId)
+          ws.send(JSON.stringify({ type: 'register-student', payload: { username: name, sessionId } }))
+          localStorage.setItem('username', name)
+        }
+        ws.onmessage = e=>{
+          try{
+            const msg = JSON.parse(e.data)
+            handleSignal(msg)
+          }catch(err){console.error('ws message parse', err)}
+        }
+        ws.onerror = (err)=>{ console.error('ws error', err); showToast('WebSocket error', true) }
+        ws.onclose = ()=>{
+          setStuStatus(false,'Disconnected'); showToast('Disconnected', true)
+          reconnectAttempts++; const backoff = Math.min(1000 * Math.pow(2, reconnectAttempts), MAX_BACKOFF)
+          setTimeout(initWS, backoff)
+        }
+      }
+
+      async function handleSignal(msg){
+        if(msg.type === 'registered'){
+          clientId = msg.clientId
+          // Show laptop number modal
+          const modal = document.getElementById('laptopNumberModal')
+          if (modal && !localStorage.getItem('laptopNumber')) {
+            modal.style.display = 'flex'
+          }
+          return
+        }
+        if(msg.type === 'broadcast' || msg.type === 'direct-message'){
+          const p = msg.payload || {}
+          const text = p.text || p.text
+          const from = p.from || 'Teacher'
+          showIncomingMessage(text, from, msg.type === 'direct-message')
+          return
+        }
+        if(msg.type === 'offer'){
+          // payload is expected as { desc: <RTCDesc>, meta: { mode } }
+          const fromId = msg.fromId
+          const payload = msg.payload || {}
+          const offer = payload.desc
+          const meta = payload.meta || { mode: 'screen' }
+          handleOffer(fromId, offer, meta)
+        }
+        else if(msg.type === 'ice-candidate'){
+          try{
+            const fromId = msg.fromId
+            const payload = msg.payload
+            const cand = payload && (payload.candidate || payload)
+            const mode = payload && payload.meta && payload.meta.mode ? payload.meta.mode : 'screen'
+            const key = fromId ? `${fromId}:${mode}` : null
+            const targetPc = (key && pcs.get(key)) || null
+            const toRtc = c => typeof c === 'string' ? { candidate: c } : (c && c.candidate ? c : { candidate: c })
+            if(targetPc && cand){
+              await targetPc.addIceCandidate(new RTCIceCandidate(toRtc(cand)))
+            } else if (cand && key) {
+              if(!pendingCandidates.has(key)) pendingCandidates.set(key, [])
+              pendingCandidates.get(key).push(cand)
+            }
+          }catch(e){}
+        }
+      }
+
+      function handleOffer(fromId, offer, meta){
+        pendingOffer = { fromId, offer, meta }
+        const modal = document.getElementById('requestModal')
+        if(modal){
+          const modeText = meta.mode === 'webcam' ? 'webcam' : 'screen'
+          modal.querySelector('h3').textContent = 'Teacher Request'
+          modal.querySelector('p').textContent = `Your teacher is requesting to view your ${modeText}.`
+          modal.style.display = 'block'
+        }
+      }
+
+      async function approveScreenShare(){
+        if(!pendingOffer || !ws) return
+        
+        // Check if media APIs are available
+        if(!navigator.mediaDevices){
+          console.error('Media APIs not available')
+          console.log('navigator.mediaDevices:', navigator.mediaDevices)
+          console.log('window.location:', window.location.href)
+          console.log('Protocol:', window.location.protocol)
+          showToast('Media APIs blocked - try refreshing the page or check permissions', true)
+          // Don't clear pendingOffer - user can retry
+          return
+        }
+        
+        const { fromId, offer, meta } = pendingOffer
+        try{
+          console.log('Creating PeerConnection for mode:', meta?.mode)
+          const key = `${fromId}:${meta && meta.mode ? meta.mode : 'screen'}`
+          const pcLocal = new RTCPeerConnection(RTC_CONFIG)
+          // store per (fromId:mode)
+          pcs.set(key, pcLocal)
+          // If ICE candidates arrived earlier for this key, add them now
+          if(pendingCandidates.has(key)){
+            const list = pendingCandidates.get(key) || []
+            for(const cand of list){
+              try{ await pcLocal.addIceCandidate(new RTCIceCandidate(cand)) }catch(e){}
+            }
+            pendingCandidates.delete(key)
+          }
+          console.log('Setting remote description with offer')
+          await pcLocal.setRemoteDescription(offer)
+          console.log('Remote description set, getting media stream')
+          let stream
+          try{
+            if(meta && meta.mode === 'webcam'){
+              console.log('Requesting webcam')
+              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+            } else {
+              console.log('Requesting screen share')
+              stream = await navigator.mediaDevices.getDisplayMedia({ video: true })
+            }
+          }catch(permErr){
+            console.error('Permission denied or device not found:', permErr.message)
+            // send rejection if user denied
+            ws.send(JSON.stringify({type:'answer-reject', targetId: fromId}))
+            const modal = document.getElementById('requestModal'); if(modal) modal.style.display = 'none'
+            showToast('Permission denied or device not found', true)
+            pendingOffer = null
+            try{ pcLocal.close() }catch(e){}
+            pcs.delete(key)
+            return
+          }
+          console.log('Adding tracks to peer connection')
+          stream.getTracks().forEach(t=> pcLocal.addTrack(t, stream))
+          
+          // Determine which video element and placeholder to use
+          const isWebcam = meta && meta.mode === 'webcam'
+          const videoEl = isWebcam ? document.getElementById('webcamPreview') : document.getElementById('localPreview')
+          const placeholderId = isWebcam ? 'webcamPlaceholder' : 'screenPlaceholder'
+          const placeholder = document.getElementById(placeholderId)
+          
+          if(videoEl) {
+            videoEl.srcObject = stream
+            videoEl.style.display = ''
+            if(placeholder) placeholder.style.display = 'none'
+          }
+          
+          pcLocal.onicecandidate = ev => { 
+            if(ev.candidate) {
+              const cand = ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate
+              ws.send(JSON.stringify({type:'ice-candidate', targetId: fromId, payload: { candidate: cand, meta } })) 
+            }
+          }
+          console.log('Creating answer, PC state:', pcLocal.connectionState, 'signalingState:', pcLocal.signalingState)
+          if(pcLocal.signalingState !== 'have-remote-offer' && pcLocal.signalingState !== 'have-local-pranswer'){
+            throw new Error(`Cannot create answer in signaling state: ${pcLocal.signalingState}`)
+          }
+          const answer = await pcLocal.createAnswer()
+          await pcLocal.setLocalDescription(answer)
+          console.log('Sending answer with meta:', meta)
+          ws.send(JSON.stringify({type:'answer', targetId: fromId, payload: { answer, meta } }))
+          const modal = document.getElementById('requestModal'); if(modal) modal.style.display = 'none'
+          stream.getTracks().forEach(track => { 
+            track.onended = ()=>{ 
+              if(videoEl) videoEl.srcObject=null; 
+              if(videoEl) videoEl.style.display = 'none'
+              if(placeholder) placeholder.style.display = ''
+              try{ pcLocal.close() }catch(e){}
+              pcs.delete(key)
+            } 
+          })
+        }catch(err){ console.error('Error in approveScreenShare:', err); showToast(err.message, true) }
+        pendingOffer = null
+      }
+
+      function showIncomingMessage(text, from, isDirect){
+        const box = document.getElementById('messageBox')
+        if(!box) return
+        const el = document.createElement('div')
+        el.style.background = 'rgba(15,23,42,0.95)'
+        el.style.color = 'white'
+        el.style.padding = '10px'
+        el.style.borderRadius = '8px'
+        el.style.marginTop = '8px'
+        el.style.boxShadow = '0 6px 20px rgba(0,0,0,0.6)'
+        el.innerHTML = `<strong style="display:block;margin-bottom:6px">${from}${isDirect? ' (private)':''}</strong><div style="font-size:14px">${text}</div>`
+        box.prepend(el)
+        setTimeout(()=>{ el.style.opacity = '0'; setTimeout(()=>el.remove(),400) }, 8000)
+        
+        // Also add to the instructor messages box if it's a direct message
+        if(isDirect){
+          const msgbox = document.getElementById('instructorMessages')
+          if(msgbox){
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            const msg = document.createElement('div')
+            msg.style.cssText = 'margin-bottom:6px;padding:6px;background:var(--bg-alt);border-radius:3px;color:var(--text-primary)'
+            msg.textContent = `[${time}] ${from}: ${text}`
+            if(msgbox.textContent.includes('No messages')) msgbox.innerHTML = ''
+            msgbox.appendChild(msg)
+          }
+        }
+      }
+
+      function denyScreenShare(){
+        if(!pendingOffer || !ws) return
+        const { fromId } = pendingOffer
+        ws.send(JSON.stringify({type:'answer-reject', targetId: fromId}))
+        const modal = document.getElementById('requestModal'); if(modal) modal.style.display = 'none'
+        pendingOffer = null
+      }
+
+      document.addEventListener('DOMContentLoaded', ()=>{ if(!localStorage.getItem('username')) localStorage.setItem('username','Student'); initWS() })
+
+      // Flag to allow intentional unloads (e.g. clicking Logout)
+      let allowUnload = false
+
+      function logout(){
+        allowUnload = true
+        const sessionId = localStorage.getItem('sessionId')
+        const userAgreed = localStorage.getItem('userAgreed')
+        // Call logout API to record logout time
+        if (sessionId) {
+          fetch('/api/logout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId })
+          }).catch(e => console.warn('Logout API error:', e))
+        }
+        // Close WebSocket connection to unassign laptop number on server
+        if (ws) {
+          ws.close()
+        }
+        localStorage.clear()
+        if (userAgreed) localStorage.setItem('userAgreed', userAgreed)
+        window.location.href = 'login.html'
+      }
+
+      async function submitLaptopNumber(event){
+        event.preventDefault()
+        const sessionId = localStorage.getItem('sessionId')
+        if(!sessionId){
+          showToast('Session expired, please login again', true)
+          return window.location.href='login.html'
+        }
+
+        const laptopNumber = document.getElementById('laptopNumberInput').value.trim()
+        const laptopBrand = (document.getElementById('laptopBrandSelect') && document.getElementById('laptopBrandSelect').value) ? document.getElementById('laptopBrandSelect').value.trim() : ''
+        
+        if(!laptopNumber) return showToast('Please enter a laptop number', true)
+        if(!laptopBrand) return showToast('Please select a laptop brand', true)
+
+        try {
+          const res = await fetch('/api/claim-laptop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ clientId, sessionId, laptopNumber, laptopBrand })
+          })
+
+          if (!res.ok) {
+            const data = await res.json()
+            const errorMsg = document.getElementById('laptopErrorMsg')
+            errorMsg.textContent = data.error || 'Failed to claim laptop number'
+            errorMsg.style.display = 'block'
+            return
+          }
+
+          // Success - close modal and proceed
+          localStorage.setItem('laptopNumber', laptopNumber)
+          localStorage.setItem('laptopBrand', laptopBrand)
+          document.getElementById('laptopNumberModal').style.display = 'none'
+          showToast(`Laptop ${laptopNumber} (${laptopBrand}) claimed successfully`)
+        } catch (err) {
+          console.error('Error claiming laptop:', err)
+          showToast('Error claiming laptop number', true)
+        }
+      }
+
+      // Warn students before closing/refreshing the tab; auto-logout non-students
+      window.addEventListener('beforeunload', (e)=>{
+        const role = localStorage.getItem('role')
+        // For students, prevent accidental refresh/close unless it's an intentional logout
+        if(role === 'student' && !allowUnload){
+          e.preventDefault()
+          e.returnValue = 'Are you sure you want to leave this page? Your session may be logged.'
+          return
+        }
+        if(role && role !== 'student'){
+          const sessionId = localStorage.getItem('sessionId')
+          // Send logout signal to server API (fire and forget)
+          if (sessionId) {
+            fetch('/api/logout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sessionId }),
+              keepalive: true
+            }).catch(e => console.warn('Logout API error:', e))
+          }
+          // Also send WebSocket logout if connected
+          if(ws && ws.readyState === WebSocket.OPEN){
+            ws.send(JSON.stringify({type:'logout', sessionId}))
+          }
+          localStorage.clear()
+        }
+      })
+    </script>
+  </body>
+</html>
+

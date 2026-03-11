@@ -1,0 +1,138 @@
+:root{
+  --bg:#F5F7FA;--card:#ffffff;--muted:#2C4FB3;--accent:#1F3C8E;--success:#2E8B3C;
+  --text-primary:#1f2937;--text-secondary:#64748b;--border:#e2e8f0;--bg-alt:#f0f4f8;
+  --accent-yellow:#F4E04D;--accent-orange:#D94C1A;--accent-blue:#2C4FB3
+}
+body.dark-mode{
+  --bg:#0f172a;--card:#1e293b;--muted:#64748b;--accent:#2C4FB3;--success:#2E8B3C;
+  --text-primary:#f0f4f8;--text-secondary:#94a3b8;--border:#334155;--bg-alt:#0f172a;
+  --accent-yellow:#F4E04D;--accent-orange:#D94C1A;--accent-blue:#2C4FB3
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);color:var(--text-primary);transition:background .3s,color .3s}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);background:var(--card)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:60px;height:60px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:16px;object-fit:contain;flex-shrink:0}
+.logo img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
+.controls{display:flex;align-items:center;gap:16px}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{background:var(--accent);border:0;padding:8px 14px;border-radius:4px;color:white;cursor:pointer;font-weight:500;font-size:14px;transition:background .2s}
+.btn:hover{opacity:0.9}
+.btn.secondary{background:transparent;border:1px solid var(--border);color:var(--text-primary)}
+main{padding:16px 12px;background:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,180px);gap:8px;justify-content:start}
+.card{background:var(--card);border-radius:4px;overflow:hidden;border:1px solid var(--border)}
+.screen{height:140px;background:var(--bg-alt)}
+.screen img{width:100%;height:100%;object-fit:cover}
+.meta{display:flex;align-items:center;justify-content:space-between;padding:12px;color:var(--text-primary)}
+.ghost{background:var(--card);border:1px solid var(--border);padding:6px 10px;border-radius:4px;color:var(--text-primary);font-weight:500;cursor:pointer;transition:background .2s}
+.ghost:hover{background:var(--bg-alt)}
+.modal-backdrop{display:none;position:fixed;inset:0;align-items:center;justify-content:center}
+.modal{background:var(--card);padding:24px;border-radius:4px;width:380px;border:1px solid var(--border)}
+
+@media (max-width:520px){
+  header{flex-direction:column;align-items:flex-start;gap:10px}
+  .controls{width:100%;justify-content:space-between}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+/* status badge */
+.status-badge{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--bg-alt);color:var(--text-secondary);font-size:12px;font-weight:500}
+.status-badge.connected{background:#d1fae5;color:#059669}
+body.dark-mode .status-badge.connected{background:#064e3b;color:#10b981}
+.status-badge.disconnected{background:#fee2e2;color:#dc2626}
+body.dark-mode .status-badge.disconnected{background:#7f1d1d;color:#fca5a5}
+
+/* toast */
+.toast{position:fixed;right:24px;bottom:24px;background:var(--accent);color:white;padding:12px 16px;border-radius:4px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15);opacity:1;transition:opacity .35s;font-size:14px}
+.toast.error{background:#dc2626}
+
+/* Icon-style laptop cards */
+
+/* Theme toggle circle button */
+.theme-toggle-circle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  transition: all 0.3s ease;
+  z-index: 1000;
+}
+.theme-toggle-circle:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.theme-toggle-circle:active {
+  transform: scale(0.95);
+}
+
+.icon-card{display:flex;flex-direction:column;align-items:center;padding:12px;border:2px solid var(--border);background:var(--card);border-radius:8px;transition:all 0.3s ease;width:180px;height:180px;cursor:pointer}
+.icon-card:hover{border-color:var(--accent);box-shadow:0 8px 16px rgba(0,0,0,0.1);transform:translateY(-2px)}
+.icon-card .icon{width:80px;height:80px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-blue));display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:8px}
+.icon-card .meta{width:100%;padding:4px 0;text-align:center;margin-bottom:8px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.icon-card .meta .name{font-size:13px;font-weight:700;margin-bottom:2px}
+.icon-card .meta .small{font-size:11px;color:var(--text-secondary)}
+
+.theme-toggle{background:var(--bg-alt);border:1px solid var(--border);padding:6px 10px;border-radius:4px;color:var(--text-primary);cursor:pointer;font-weight:500;transition:background .2s}
+.theme-toggle:hover{background:var(--border)}
+
+/* teacher-view minimize/maximize styles */
+body.minimized aside{display:none}
+body.minimized #remoteVideo{height:120px;object-fit:cover}
+body.minimized main{padding:10px}
+
+/* fullscreen adjustments handled by browser fullscreen API; provide smooth transitions */
+#remoteVideo{transition:width .2s,height .2s,object-fit .2s}
+
+/* Side navigation */
+.sidenav {
+  position:fixed;right:0;left:auto;top:0;height:100%;width:260px;background:var(--card);border-left:1px solid var(--border);box-shadow:-2px 0 12px rgba(0,0,0,0.06);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.9,.2,1);z-index:1200;padding:18px;display:flex;flex-direction:column;gap:12px}
+.sidenav.open{transform:translateX(0)}
+.sidenav .nav-header{display:flex;align-items:center;gap:8px}
+.sidenav .nav-header .logo{width:40px;height:40px}
+.sidenav .nav-actions{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.sidenav-toggle{position:fixed;right:16px;top:50%;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg, var(--accent), var(--accent-blue));border:2px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1300;transition:all .35s cubic-bezier(.43,.13,.23,.96);box-shadow:0 8px 24px rgba(31,60,142,0.35), inset -2px 2px 6px rgba(255,255,255,0.1);color:#fff;font-weight:700;transform:translateY(-50%)}
+.sidenav-toggle:hover{transform:translateY(-50%) scale(1.12) translateX(-2px);box-shadow:0 12px 32px rgba(31,60,142,0.45), inset -2px 2px 8px rgba(255,255,255,0.15)}
+.sidenav-toggle:active{transform:translateY(-50%) scale(0.96)}
+.sidenav-toggle.open{right:276px;transform:translateY(-50%)}
+
+/* Icon animation */
+.sidenav-toggle .notch-icon{display:flex;align-items:center;justify-content:center;color:#fff;transition:transform .35s cubic-bezier(.43,.13,.23,.96)}
+.sidenav-toggle .notch-icon svg{display:block;transition:transform .35s cubic-bezier(.43,.13,.23,.96);width:24px;height:24px}
+.sidenav-toggle.open .notch-icon svg{transform:scaleX(-1) rotate(0deg)}
+
+/* Pulse animation when sidebar is closed */
+.sidenav-toggle.pulse{animation:notchPulse 2.8s infinite cubic-bezier(.36,.07,.64,.93)}
+@keyframes notchPulse{
+  0%{box-shadow:0 8px 24px rgba(31,60,142,0.35), inset -2px 2px 6px rgba(255,255,255,0.1)}
+  504%{box-shadow:0 12px 36px rgba(31,60,142,0.5), inset -2px 2px 8px rgba(255,255,255,0.2)}
+  100%{box-shadow:0 8px 24px rgba(31,60,142,0.35), inset -2px 2px 6px rgba(255,255,255,0.1)}
+}
+
+/* Old styles placeholder (not used anymore) */
+.sidenav-toggle.circle{width:48px;height:48px;border-radius:50%;right:16px;background:linear-gradient(135deg, var(--accent), var(--accent-blue));box-shadow:0 12px 28px rgba(31,60,142,0.4), inset -2px 0 6px rgba(255,255,255,0.1)}
+.sidenav-toggle.open.circle{right:276px}
+.sidenav-toggle.circle .notch-icon svg{width:22px;height:22px}
+.sidenav-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:1100}
+.sidenav-overlay.show{opacity:1;pointer-events:auto}
+
+/* Account list in sidebar */
+#accountList{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+#accountList::-webkit-scrollbar{width:6px}
+#accountList::-webkit-scrollbar-track{background:transparent}
+#accountList::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+#accountList::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+@media (max-width:760px){
+  .sidenav{width:100%;max-width:320px}
+}

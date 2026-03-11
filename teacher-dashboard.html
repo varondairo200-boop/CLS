@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Melchora Aquino - ICT Innovation | CLS MONITOR — Teacher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Auth guard: Check agreement and role -->
+  <script>
+    (function(){
+      const hasAgreed = localStorage.getItem('userAgreed')
+      if(hasAgreed !== 'true'){
+        window.location.href = 'agreement.html'
+        return
+      }
+      const role = (localStorage.getItem('role')||'').toLowerCase()
+      if(!role || role !== 'teacher'){
+        window.location.href = 'login.html'
+      }
+    })()
+  </script>  <!-- Simplified teacher dashboard (only static UI) -->
+  <header>
+    <div class="brand">
+      <img src="assets/school-logo.png" alt="School Logo" class="logo">
+      <div>
+        <h1>Teacher Dashboard</h1>
+        <div class="small">Teacher Dashboard — MAHS Computer Lab Supervision System</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="sidenav-toggle" id="sidenavToggle" onclick="toggleSidenav()" title="Toggle menu">
+        <span class="notch-icon" aria-hidden="true">
+          <!-- hamburger menu icon -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </button>
+      <div class="small">Logged in as <strong id="loggedInUser">Teacher</strong></div>
+      <div id="connStatus" style="display:flex;align-items:center;gap:8px">
+        <span id="statusBadge" class="status-badge disconnected">Disconnected</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="sidenav" class="sidenav" aria-hidden="true">
+    <div class="nav-header">
+      <img src="assets/school-logo.png" alt="School Logo" class="logo">
+      <div>
+        <div style="font-weight:700">CLS MONITOR</div>
+        <div class="small">Admin Controls</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn" onclick="openRegisterStudent()">Register Account</button>
+      <button class="btn" onclick="showAccounts()">View Accounts</button>
+      <button class="btn" onclick="showLogs()">Activity Logs</button>
+      <button class="btn ghost" onclick="sendBroadcast()">Broadcast</button>
+      <button class="btn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <div id="sidenavOverlay" class="sidenav-overlay" onclick="closeSidenav()"></div>
+
+  <main>
+    <section class="grid" id="grid">
+    </section>
+  </main>
+
+<div id="viewer" style="display:none;position:fixed;inset:0;background:var(--bg);align-items:center;justify-content:center;z-index:200">
+    <video id="remoteVideo" autoplay playsinline style="max-width:100%;max-height:100%"></video>
+    <button onclick="closeViewer()" style="position:absolute;top:14px;right:14px;padding:8px 12px;border-radius:4px;background:var(--accent);color:white;border:none;cursor:pointer;font-size:14px;font-weight:500">Close</button>
+  </div>
+
+  <!-- Register student modal -->
+  <div id="registerModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);align-items:center;justify-content:center;z-index:300;padding:20px">
+    <div style="background:white;border:1px solid #e5e7eb;border-radius:4px;width:100%;max-width:400px;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h2 style="margin:0;color:var(--text-primary);font-size:18px;font-weight:700">Register Student Account</h2>
+        <button onclick="closeRegisterStudent()" style="padding:6px 10px;border-radius:4px;border:none;background:var(--bg-alt);color:var(--text-primary);cursor:pointer;font-size:18px;font-weight:bold">&times;</button>
+      </div>
+      <form id="registerStudentForm" onsubmit="submitRegisterStudent(event)">
+        <div style="margin-bottom:14px">
+          <label style="display:block;margin-bottom:6px;font-size:13px;color:var(--text-primary);font-weight:600">Username</label>
+          <input id="regUsername" type="text" placeholder="e.g. student3" required style="width:100%;padding:10px 12px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:14px;box-sizing:border-box">
+        </div>
+        <div style="margin-bottom:14px">
+          <label style="display:block;margin-bottom:6px;font-size:13px;color:var(--text-primary);font-weight:600">Password</label>
+          <input id="regPassword" type="password" placeholder="Choose a password" required style="width:100%;padding:10px 12px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:14px;box-sizing:border-box">
+        </div>
+        <div style="margin-bottom:20px">
+          <label style="display:block;margin-bottom:6px;font-size:13px;color:var(--text-primary);font-weight:600">Confirm Password</label>
+          <input id="regPasswordConfirm" type="password" placeholder="Confirm password" required style="width:100%;padding:10px 12px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:14px;box-sizing:border-box">
+        </div>
+        <div id="registerError" style="display:none;margin-bottom:12px;font-size:13px;color:#dc2626;font-weight:500"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center">
+          <button type="button" class="btn ghost" onclick="closeRegisterStudent()">Cancel</button>
+          <button type="submit" class="btn" style="background:#059669">Create Account</button>
+          <button type="button" class="btn" style="background:#dc2626" onclick="deleteStudentAccount()">Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Accounts Modal -->
+  <div id="accountsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);align-items:center;justify-content:center;z-index:300;padding:20px">
+    <div style="background:white;border:1px solid #e5e7eb;border-radius:4px;width:100%;max-width:800px;max-height:600px;overflow:auto;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h2 style="margin:0;color:#1f2937;font-size:18px;font-weight:700">Registered Accounts</h2>
+        <button onclick="closeAccounts()" style="padding:8px 12px;border-radius:4px;border:none;background:#dc2626;color:white;cursor:pointer;font-weight:500">Close</button>
+      </div>
+      <div id="accountsContent" style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead>
+            <tr style="border-bottom:2px solid #e5e7eb">
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Username</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Role</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Latest Login</th>
+            </tr>
+          </thead>
+          <tbody id="accountsTable">
+            <tr><td colspan="3" style="padding:20px;text-align:center;color:#9ca3af">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Logs Modal -->
+  <div id="logsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);align-items:center;justify-content:center;z-index:300;padding:20px">
+    <div style="background:white;border:1px solid #e5e7eb;border-radius:4px;width:100%;max-width:800px;max-height:600px;overflow:auto;padding:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h2 style="margin:0;color:#1f2937;font-size:18px;font-weight:700">Student Activity Logs</h2>
+        <div style="display:flex;gap:8px">
+          <button onclick="clearLogs()" style="padding:8px 12px;border-radius:4px;border:none;background:#b91c1c;color:white;cursor:pointer;font-weight:500">Clear Activity Log</button>
+          <button onclick="closeLogs()" style="padding:8px 12px;border-radius:4px;border:none;background:#dc2626;color:white;cursor:pointer;font-weight:500">Close</button>
+        </div>
+      </div>
+      <div id="logsContent" style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead>
+            <tr style="border-bottom:2px solid #e5e7eb">
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Username</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Laptop #</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Laptop/Brand</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Time In</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Time Out</th>
+              <th style="text-align:left;padding:10px;color:#374151;font-weight:600">Duration</th>
+            </tr>
+          </thead>
+          <tbody id="logsTable">
+            <tr><td colspan="6" style="padding:20px;text-align:center;color:#9ca3af">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broadcast Modal -->
+  <div id="broadcastModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;z-index:400;padding:20px;animation:fadeIn 0.3s ease-in-out">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;width:100%;max-width:500px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:slideUp 0.3s ease-in-out">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <h2 style="margin:0;color:var(--text-primary);font-size:22px;font-weight:700">Send Broadcast</h2>
+        <button onclick="closeBroadcast()" style="padding:6px 10px;border-radius:4px;border:none;background:transparent;color:var(--text-primary);cursor:pointer;font-size:24px;font-weight:bold;transition:all 0.2s">&times;</button>
+      </div>
+      <form id="broadcastForm" onsubmit="submitBroadcast(event)" style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <label style="display:block;margin-bottom:8px;font-size:14px;color:var(--text-primary);font-weight:600">Message</label>
+          <textarea id="broadcastInput" placeholder="Enter your broadcast message..." required style="width:100%;padding:12px;border-radius:6px;border:2px solid var(--border);background:var(--bg);color:var(--text-primary);font-size:14px;font-family:inherit;min-height:100px;resize:none;outline:none;transition:border-color 0.2s" onfocus="this.style.borderColor='var(--accent)'"></textarea>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button type="button" class="btn ghost" onclick="closeBroadcast()" style="flex:1;border:2px solid var(--border);transition:all 0.2s">Cancel</button>
+          <button type="submit" class="btn" style="flex:1;background:var(--accent);color:white" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">Send Broadcast</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+
+  <script>
+
+    // Side navigation and other behavior below
+    function openSidenav(){
+      const btn = document.getElementById('sidenavToggle')
+      if(btn){ btn.classList.add('circle') }
+      // let circle animation play before sliding in
+      setTimeout(()=>{
+        const s = document.getElementById('sidenav')
+        s.classList.add('open')
+        s.setAttribute('aria-hidden', 'false')
+        document.getElementById('sidenavOverlay').classList.add('show')
+        if(btn){ btn.classList.add('open') }
+      }, 160)
+    }
+
+    // For Side Navigation
+    function closeSidenav(){
+      const s = document.getElementById('sidenav')
+      s.classList.remove('open')
+      s.setAttribute('aria-hidden', 'true')
+      document.getElementById('sidenavOverlay').classList.remove('show')
+      const btn = document.getElementById('sidenavToggle')
+      if(btn){ btn.classList.remove('open') }
+      // after closing animation, remove circle state
+      setTimeout(()=>{ if(btn) btn.classList.remove('circle') }, 260)
+    }
+
+    // For Side Navigation
+    function toggleSidenav(){ if(document.getElementById('sidenav').classList.contains('open')) closeSidenav(); else openSidenav() }
+
+    // Use current server host for signaling (secure WebSocket)
+    const SIGNALING = `wss://${window.location.host}`
+    const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+    let ws = null
+    let clientId = null
+    let devices = []
+    const pcs = new Map()
+    let reconnectAttempts = 0
+    const MAX_BACKOFF = 16000
+
+    // For Connection Status
+    function setStatus(connected, text){
+      const badge = document.getElementById('statusBadge')
+      if(!badge) return
+      if(connected){ badge.classList.remove('disconnected'); badge.classList.add('connected'); badge.textContent = text || 'Connected' }
+      else { badge.classList.remove('connected'); badge.classList.add('disconnected'); badge.textContent = text || 'Disconnected' }
+    }
+
+    // For Notifications
+    function showToast(msg, isError=false, timeout=3000){
+      const t = document.createElement('div'); t.className = 'toast' + (isError? ' error':''); t.textContent = msg; document.body.appendChild(t)
+      setTimeout(()=>{ t.style.opacity = '0'; setTimeout(()=>t.remove(),350) }, timeout)
+    }
+
+    // For Logout
+    function logout(){
+      const userAgreed = localStorage.getItem('userAgreed')
+      localStorage.clear()
+      if (userAgreed) localStorage.setItem('userAgreed', userAgreed)
+      window.location.href='login.html'
+    }
+
+    // For Time Formatting
+    function formatTime(isoTime) {
+      if (!isoTime) return '-'
+      const date = new Date(isoTime)
+      return date.toLocaleString()
+    }
+
+    // For Duration Calculation
+    function calculateDuration(loginTime, logoutTime) {
+      if (!loginTime || !logoutTime) return '-'
+      const start = new Date(loginTime)
+      const end = new Date(logoutTime)
+      const diffMs = end - start
+      const diffMins = Math.floor(diffMs / 60000)
+      if (diffMins < 60) return diffMins + ' min'
+      const diffHours = Math.floor(diffMins / 60)
+      const mins = diffMins % 60
+      return diffHours + 'h ' + mins + 'm'
+    }
+
+    // For Activity Logs
+    function showLogs() {
+      const modal = document.getElementById('logsModal')
+      modal.style.display = 'flex'
+      
+      fetch('/api/logs')
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            document.getElementById('logsTable').innerHTML = '<tr><td colspan="6" style="padding:20px;text-align:center;color:#dc2626">' + data.error + '</td></tr>'
+            return
+          }
+          
+          if (!data.logs || data.logs.length === 0) {
+            document.getElementById('logsTable').innerHTML = '<tr><td colspan="6" style="padding:20px;text-align:center;color:#9ca3af">No logs available</td></tr>'
+            return
+          }
+          
+          const rows = data.logs.map(log => `
+            <tr style="border-bottom:1px solid #e5e7eb">
+              <td style="padding:10px;color:#1f2937">${log.username}</td>
+              <td style="padding:10px;color:#374151">${log.laptop_number || '-'}</td>
+              <td style="padding:10px;color:#374151">${log.laptop_brand || '-'}</td>
+              <td style="padding:10px;font-size:12px;color:#6b7280">${formatTime(log.login_time)}</td>
+              <td style="padding:10px;font-size:12px;color:#6b7280">${formatTime(log.logout_time)}</td>
+              <td style="padding:10px;color:#059669;font-weight:500">${calculateDuration(log.login_time, log.logout_time)}</td>
+            </tr>
+          `).join('')
+          document.getElementById('logsTable').innerHTML = rows
+        })
+        .catch(err => {
+          document.getElementById('logsTable').innerHTML = '<tr><td colspan="6" style="padding:20px;text-align:center;color:#dc2626">Error loading logs: ' + err.message + '</td></tr>'
+        })
+    }
+
+
+    function closeLogs() {
+      document.getElementById('logsModal').style.display = 'none'
+    }
+
+
+    function clearLogs() {
+      if (!confirm('Clear all student activity logs? This cannot be undone.')) return
+      fetch('/api/clear-logs', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            showToast('Error clearing logs: ' + data.error, true)
+            return
+          }
+          showToast(data.message || 'Activity logs cleared')
+          // Reload logs to reflect the change
+          showLogs()
+        })
+        .catch(err => {
+          showToast('Network error: ' + err.message, true)
+        })
+    }
+
+    // For Student Registration
+    function openRegisterStudent() {
+      document.getElementById('registerModal').style.display = 'flex'
+      document.getElementById('registerError').style.display = 'none'
+      document.getElementById('registerStudentForm').reset()
+    }
+
+    // For Student Registration
+    function closeRegisterStudent() {
+      document.getElementById('registerModal').style.display = 'none'
+    }
+
+    // For Student Registration
+    function submitRegisterStudent(e) {
+      e.preventDefault()
+      const username = document.getElementById('regUsername').value.trim()
+      const password = document.getElementById('regPassword').value
+      const confirmPassword = document.getElementById('regPasswordConfirm').value
+      const errEl = document.getElementById('registerError')
+
+      if (password !== confirmPassword) {
+        errEl.textContent = 'Passwords do not match'
+        errEl.style.display = 'block'
+        return
+      }
+      if (password.length < 6) {
+        errEl.textContent = 'Password must be at least 6 characters'
+        errEl.style.display = 'block'
+        return
+      }
+
+      errEl.style.display = 'none'
+      fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, role: 'student' })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            errEl.textContent = data.error
+            errEl.style.display = 'block'
+            return
+          }
+          showToast('Student account created: ' + username)
+          closeRegisterStudent()
+          showAccounts()
+        })
+        .catch(err => {
+          errEl.textContent = 'Connection error: ' + err.message
+          errEl.style.display = 'block'
+        })
+    }
+
+    // For Student Registration
+    function deleteStudentAccount() {
+      const username = document.getElementById('regUsername').value.trim()
+      const password = document.getElementById('regPassword').value
+      const errEl = document.getElementById('registerError')
+      if (!username) {
+        errEl.textContent = 'Enter the username to delete'
+        errEl.style.display = 'block'
+        return
+      }
+      if (!password) {
+        errEl.textContent = 'Enter the account password to confirm deletion'
+        errEl.style.display = 'block'
+        return
+      }
+      if (!confirm(`Delete account '${username}'? This cannot be undone.`)) return
+
+      fetch('/api/user', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          errEl.textContent = data.error
+          errEl.style.display = 'block'
+          return
+        }
+        showToast('Account deleted: ' + username)
+        closeRegisterStudent()
+        showAccounts()
+      })
+      .catch(err => {
+        errEl.textContent = 'Connection error: ' + err.message
+        errEl.style.display = 'block'
+      })
+    }
+
+    // For Device Management
+
+    // For WebSocket Signaling
+    function initWS(){
+      ws = new WebSocket(SIGNALING)
+      setStatus(false, 'Connecting...')
+      ws.onopen = ()=>{
+        reconnectAttempts = 0
+        setStatus(true, 'Connected')
+        showToast('Signaling connected')
+        const name = localStorage.getItem('username') || 'teacher'
+        // send payload object (server expects msg.payload.username)
+        ws.send(JSON.stringify({ type: 'register-teacher', payload: { username: name } }))
+      }
+      ws.onmessage = e => {
+        try{
+          const msg = JSON.parse(e.data)
+          handleSignal(msg)
+        }catch(err){console.error('ws message parse', err)}
+      }
+      ws.onerror = err => { console.error('ws error', err); showToast('WebSocket error', true) }
+      ws.onclose = ()=>{
+        setStatus(false, 'Disconnected')
+        showToast('Signaling disconnected', true)
+        reconnectAttempts++
+        const backoff = Math.min(1000 * Math.pow(2, reconnectAttempts), MAX_BACKOFF)
+        setTimeout(initWS, backoff)
+      }
+    }
+
+    // For WebSocket Signaling
+    function handleSignal(msg){
+      const t = msg.type
+      if(t==='registered') { clientId = msg.clientId }
+      else if(t==='device-list'){ 
+        devices = msg.devices || []
+        renderDevices() 
+      }
+      else if(t==='answer'){ handleAnswer(msg.fromId, msg.payload) }
+      else if(t==='ice-candidate'){ addIce(msg.fromId, msg.payload) }
+      else if(t==='direct-message'){
+        const payload = msg.payload || {}
+        const text = payload.text || ''
+        showToast(text, false, 5000)
+      }
+    }
+
+    // For Device Rendering
+    function renderDevices(){
+      const grid = document.getElementById('grid')
+      grid.innerHTML=''
+      devices.forEach(d=>{
+        const card = document.createElement('div')
+        card.className='card icon-card'
+        card.dataset.id = d.id
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:center;height:100px;background:linear-gradient(135deg,var(--accent),#7c3aed);border-radius:8px;margin-bottom:12px;color:white;font-size:32px">👤</div>
+          <div class="meta" style="margin-bottom:12px"><div class="name" style="color:var(--text-primary);font-weight:700;margin-bottom:4px;font-size:15px">${d.name||d.id}</div><div class="small" style="color:var(--text-secondary);font-size:13px">${d.laptopBrand||'Unknown'} - ${d.laptopNumber || d.id || 'unassigned'}</div></div>
+          <div class="actions" style="width:100%;display:flex;flex-direction:column;gap:8px;padding:0">
+            <button class="btn" onclick="showControlPanel('${d.id}','${d.name||d.id}')" style="flex:1;background:var(--accent)">View</button>
+          </div>`
+        grid.appendChild(card)
+      })
+    }
+
+    // For Broadcast
+    function sendBroadcast(){
+      document.getElementById('broadcastModal').style.display = 'flex'
+      document.getElementById('broadcastInput').focus()
+    }
+
+
+    function closeBroadcast(){
+      document.getElementById('broadcastModal').style.display = 'none'
+      document.getElementById('broadcastInput').value = ''
+    }
+
+    // For Broadcast
+    function submitBroadcast(event){
+      event.preventDefault()
+      const text = document.getElementById('broadcastInput').value.trim()
+      if(!text){
+        showToast('Please enter a message', true)
+        return
+      }
+      if(!ws || ws.readyState!==1){
+        showToast('Connection not ready. Try again in a moment.', true)
+        return
+      }
+      ws.send(JSON.stringify({ type: 'broadcast', payload: { text } }))
+      showToast('Broadcast sent to all students')
+      closeBroadcast()
+    }
+
+    // For Direct Messaging
+    function promptDirectMessage(targetId, name){
+      const text = prompt(`Send message to ${name}:`)
+      if(!text) return
+      if(!ws || ws.readyState!==1) return showToast('Signaling not ready', true)
+      ws.send(JSON.stringify({ type: 'direct-message', targetId, text }))
+      showToast('Message sent to ' + name)
+    }
+
+    // For Direct Messaging
+    function showControlPanel(targetId, name){
+      // Open a dedicated view page for this device
+      const url = `teacher-view.html?target=${encodeURIComponent(targetId)}&name=${encodeURIComponent(name)}`
+      window.open(url, '_blank')
+    }
+
+    // For Webcam Sharing
+    async function requestMedia(targetId, mode){
+      if(!ws || ws.readyState!==1) return alert('Signaling not ready')
+      const key = `${targetId}:${mode}`
+      if(pcs.has(key)){ try{ pcs.get(key).close() }catch(e){}; pcs.delete(key) }
+      const pc = new RTCPeerConnection(RTC_CONFIG)
+      pcs.set(key, pc)
+
+      // cleanup when connection dies
+      pc.onconnectionstatechange = ()=>{ try{ const s = pc.connectionState || pc.iceConnectionState; if(s==='closed'||s==='failed'||s==='disconnected') cleanupViewer(key) }catch(e){} }
+      pc.oniceconnectionstatechange = ()=>{ try{ const s = pc.iceConnectionState; if(s==='closed'||s==='failed'||s==='disconnected') cleanupViewer(key) }catch(e){} }
+
+      pc.ontrack = e => {
+        const v = document.getElementById('remoteVideo')
+        if (e.streams && e.streams[0]) {
+          v.srcObject = e.streams[0]
+          document.getElementById('viewer').style.display='flex'
+          v.play().catch(err => console.error('Play error:', err))
+        }
+      }
+      pc.onicecandidate = ev => { if(ev.candidate) ws.send(JSON.stringify({type:'ice-candidate', targetId, payload: { candidate: ev.candidate, meta: { mode } } })) }
+      try{
+        try{ pc.addTransceiver('video', { direction: 'recvonly' }) }catch(e){}
+        const offer = await pc.createOffer()
+        await pc.setLocalDescription(offer)
+        // wrap the offer with metadata so student knows what to share
+        const out = { type:'offer', targetId, payload: { desc: offer, meta: { mode } } }
+        ws.send(JSON.stringify(out))
+      }catch(err){ console.error(err); alert('Request failed') }
+    }
+
+    // For Webcam Sharing
+    async function handleAnswer(fromId, payloadObj){
+      const mode = payloadObj.meta && payloadObj.meta.mode ? payloadObj.meta.mode : 'screen'
+      const key = `${fromId}:${mode}`
+      const pc = pcs.get(key)
+      if(!pc) return
+      // Extract answer from payload if it's wrapped with metadata
+      const answer = payloadObj.answer || payloadObj
+      await pc.setRemoteDescription(new RTCSessionDescription(answer))
+    }
+
+    // For Webcam Sharing
+    async function addIce(fromId, payloadObj){
+      const mode = payloadObj.meta && payloadObj.meta.mode ? payloadObj.meta.mode : 'screen'
+      const key = `${fromId}:${mode}`
+      const pc = pcs.get(key)
+      if(!pc) return
+      // Extract candidate from payload if it's wrapped with metadata
+      const candidate = payloadObj.candidate || payloadObj
+      try{ await pc.addIceCandidate(new RTCIceCandidate(candidate)) }catch(e){}
+    }
+
+    // For Webcam Sharing
+    function closeViewer(){ const v=document.getElementById('remoteVideo'); if(v.srcObject){ v.srcObject.getTracks().forEach(t=>t.stop()); v.srcObject=null } document.getElementById('viewer').style.display='none' }
+
+    // For Webcam Sharing
+    function cleanupViewer(key){
+      try{
+        const pc = pcs.get(key)
+        if(pc){ try{ pc.close() }catch(e){}; pcs.delete(key) }
+        const v = document.getElementById('remoteVideo')
+        if(v){ try{ v.srcObject = null }catch(e){}; v.pause(); v.style.display = 'none' }
+        document.getElementById('viewer').style.display='none'
+      }catch(e){}
+    }
+
+
+    // For Account Management
+    function showAccounts() {
+      const modal = document.getElementById('accountsModal')
+      modal.style.display = 'flex'
+      loadAccountList()
+    }
+
+    // For Account Management
+    function closeAccounts() {
+      document.getElementById('accountsModal').style.display = 'none'
+    }
+
+    // For Account Management
+    async function loadAccountList(){
+      try {
+        const res = await fetch('/api/users')
+        const data = await res.json()
+        
+        if (!data.success || !data.users || data.users.length === 0) {
+          document.getElementById('accountsTable').innerHTML = '<tr><td colspan="3" style="padding:20px;text-align:center;color:#9ca3af">No accounts found</td></tr>'
+          return
+        }
+        
+        const rows = data.users.map(user => `
+          <tr style="border-bottom:1px solid #e5e7eb">
+            <td style="padding:10px;color:#1f2937">${user.username}</td>
+            <td style="padding:10px;color:#374151">${user.role === 'teacher' ? '👨‍🏫 Teacher' : '👨‍🎓 Student'}</td>
+            <td style="padding:10px;font-size:12px;color:#6b7280">${user.login_time ? formatTime(user.login_time) : '-'}</td>
+          </tr>
+        `).join('')
+        document.getElementById('accountsTable').innerHTML = rows
+      } catch (err) {
+        console.error('Error loading accounts:', err)
+        document.getElementById('accountsTable').innerHTML = '<tr><td colspan="3" style="padding:20px;text-align:center;color:#dc2626">Error loading accounts: ' + err.message + '</td></tr>'
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{
+      // ensure username
+      if(!localStorage.getItem('username')) localStorage.setItem('username','Teacher')
+      document.getElementById('loggedInUser').textContent = localStorage.getItem('username')
+      initWS()
+    })
+
+    // Teachers: Keep session alive, don't auto-logout on close
+    window.addEventListener('beforeunload', ()=>{
+      // Teacher sessions persist in localStorage
+      // No auto-logout on page close for teachers
+    })
+  </script>
+</body>
+</html>
+
+

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Agreement - CLS MONITOR</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Inter, system-ui, Segoe UI, Roboto, Helvetica, Arial;
+      color: var(--text-primary);
+      transition: background .3s, color .3s;
+    }
+
+    .agreement-container {
+      background: var(--card);
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      max-width: 600px;
+      width: 90%;
+      padding: 40px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .agreement-header {
+      text-align: center;
+      margin-bottom: 30px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .agreement-header h1 {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .agreement-header p {
+      margin: 8px 0 0 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .agreement-content {
+      color: var(--text-primary);
+      line-height: 1.8;
+      font-size: 14px;
+      margin-bottom: 30px;
+    }
+
+    .agreement-content h2 {
+      color: var(--text-primary);
+      font-size: 16px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .agreement-content p {
+      margin: 10px 0;
+      text-align: justify;
+    }
+
+    .agreement-content ul {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+
+    .agreement-content li {
+      margin: 8px 0;
+      color: var(--text-primary);
+    }
+
+    .agreement-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .btn-agree {
+      padding: 11px 24px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-agree:hover {
+      opacity: 0.9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-disagree {
+      padding: 11px 24px;
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-disagree:hover {
+      opacity: 0.9;
+      background: var(--bg-alt);
+    }
+
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 12px;
+      background: var(--bg-alt);
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .checkbox-container input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .checkbox-container label {
+      margin: 0;
+      cursor: pointer;
+      flex: 1;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .btn-agree:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-agree:disabled:hover {
+      background: #667eea;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="agreement-container">
+    <div class="agreement-header">
+      <h1>User Agreement & Terms of Service</h1>
+      <p>MAHS Computer Laboratory Supervision System</p>
+    </div>
+
+    <div class="agreement-content">
+      <h2>1. Introduction</h2>
+      <p>
+        Welcome to the MAHS Computer Laboratory Supervision System (CLS MONITOR). This platform is designed to facilitate 
+        efficient monitoring and management of computer laboratory activities. By accessing and using this system, you agree 
+        to comply with these terms and conditions.
+      </p>
+
+      <h2>2. Acceptable Use</h2>
+      <p>Users agree to:</p>
+      <ul>
+        <li>Use the system only for authorized educational purposes</li>
+        <li>Maintain confidentiality of login credentials</li>
+        <li>Not attempt to gain unauthorized access or bypass security measures</li>
+        <li>Respect the privacy and rights of other users</li>
+        <li>Not engage in any illegal or harmful activities</li>
+      </ul>
+
+      <h2>3. User Responsibilities</h2>
+      <p>
+        Teachers are responsible for monitoring student activities and maintaining appropriate digital citizenship standards. 
+        Students are responsible for using laboratory computers responsibly and following institutional policies.
+      </p>
+
+      <h2>4. Data Privacy & Security</h2>
+      <p>
+        This system collects and stores user activity data including login times, device information, and session duration. 
+        This data is used solely for laboratory supervision and educational management purposes. Data will be protected in 
+        accordance with institutional privacy policies.
+      </p>
+
+      <h2>5. Monitoring & Recording</h2>
+      <p>
+        Users acknowledge and agree that:
+      </p>
+      <ul>
+        <li>Screen sharing enables teachers to view student work</li>
+        <li>Webcam sharing may be initiated for supervision purposes</li>
+        <li>Session logs are recorded for activity tracking</li>
+        <li>Direct messaging may be monitored by administrators</li>
+      </ul>
+
+      <h2>6. Limitations of Liability</h2>
+      <p>
+        The institution is not liable for any damages, data loss, or service interruptions. Users are responsible for backing 
+        up important work regularly and not relying solely on this platform for critical data storage.
+      </p>
+
+      <h2>7. Termination of Access</h2>
+      <p>
+        The institution reserves the right to suspend or terminate access to any user who violates these terms, engages in 
+        prohibited conduct, or poses a security risk to the system.
+      </p>
+
+      <h2>8. Changes to Terms</h2>
+      <p>
+        The institution may modify these terms at any time. Continued use of the system after changes constitutes acceptance 
+        of the new terms.
+      </p>
+
+      <h2>9. Acknowledgment</h2>
+      <p>
+        By clicking "I Agree," you certify that you have read and understood these terms, and you agree to be bound by them.
+      </p>
+    </div>
+
+    <div class="checkbox-container">
+      <input type="checkbox" id="agreeCheckbox" />
+      <label for="agreeCheckbox">I have read and agree to the terms and conditions above</label>
+    </div>
+
+    <div class="agreement-actions">
+      <button class="btn-disagree" id="disagreeBtn">Disagree</button>
+      <button class="btn-agree" id="agreeBtn" disabled>I Agree</button>
+    </div>
+  </div>
+
+  <script>
+    // Enable/disable agree button based on checkbox
+    document.getElementById('agreeCheckbox')?.addEventListener('change', (e) => {
+      document.getElementById('agreeBtn').disabled = !e.target.checked
+    })
+
+    // Redirect if already agreed
+    if (localStorage.getItem('userAgreed') === 'true') {
+      window.location.href = 'login.html'
+    }
+  </script>
+
+  <!-- Inline common utilities -->
+  <script>
+    const API = {
+      async request(method, path, body = null) {
+        const options = { method, headers: { 'Content-Type': 'application/json' } }
+        if (body) options.body = JSON.stringify(body)
+        const res = await fetch(path, options)
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}))
+          throw new Error(errData.error || `HTTP ${res.status}`)
+        }
+        return res.json()
+      },
+      get(path) { return this.request('GET', path) },
+      post(path, body) { return this.request('POST', path, body) },
+      put(path, body) { return this.request('PUT', path, body) },
+      delete(path) { return this.request('DELETE', path) }
+    }
+
+    const Auth = {
+      checkAgreement() {
+        if (localStorage.getItem('userAgreed') !== 'true') {
+          window.location.href = 'agreement.html'
+          return false
+        }
+        return true
+      },
+      checkRole(role) {
+        const r = (localStorage.getItem('role') || '').toLowerCase()
+        if (r !== role) {
+          this.logout()
+          return false
+        }
+        return true
+      },
+      logout() { localStorage.clear(); window.location.href = 'login.html' }
+    }
+
+    const Toast = {
+      show(message, type = 'info') {
+        console.log('[Toast]', type, message)
+      },
+      success(msg) { this.show(msg, 'success') },
+      error(msg) { this.show(msg, 'error') },
+      info(msg) { this.show(msg, 'info') },
+      warning(msg) { this.show(msg, 'warning') }
+    }
+
+    async function fetchDeviceFromDatabase(deviceId) {
+      if (!deviceId) return null
+      try { return await API.get(`/api/device/${deviceId}`) }
+      catch (e) { Toast.error('Failed to fetch device from database'); return null }
+    }
+  </script>
+
+  <!-- Inline agreement.js -->
+  <script>
+    document.getElementById('agreeBtn')?.addEventListener('click', () => {
+      localStorage.setItem('userAgreed', 'true')
+      Toast.success('Terms accepted')
+      setTimeout(() => window.location.href = 'login.html', 300)
+    })
+
+    document.getElementById('disagreeBtn')?.addEventListener('click', () => {
+      window.location.href = 'https://www.google.com'
+    })
+  </script>
+</body>
+</html>
