@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Env and secrets
+.env
+.env.local
+*.pem
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
